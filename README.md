@@ -1,27 +1,22 @@
 # collections2efi
 
-Code to transform Axiell Collections records into [av-efi-schema](https://github.com/AV-EFI/av-efi-schema) compliant records. 
+Code to transform Axiell Collections records into [av-efi-schema](https://github.com/AV-EFI/av-efi-schema) compliant records.
 
 ## Installation
 
 For installation, you need
-- Python >=3.11 and 
-- [Poetry](https://python-poetry.org)
+- Python >=3.11 and
+- [uv](https://docs.astral.sh/uv/)
 
-installed. Run 
-
-```bash
-git clone https://github.com/your-org/av-efi-generator.git
-cd av-efi-generator
-```
-
-to clone the repository and
+installed. Run
 
 ```bash
-poetry install
+git clone https://github.com/AV-EFI/collections2efi.git
+cd collections2efi
+uv sync
 ```
 
-to install all dependencies.
+to clone the repository and install all dependencies.
 
 ## Configuration
 
@@ -47,7 +42,7 @@ The library relies on three main components to orchestrate the translation:
 
 ### [`main.py`](./main.py)
 
-This script demonstrates a fetch-translate-purge cycle. 
+This script demonstrates a fetch-translate-purge cycle.
 
 Ensure the `SDK_AXIELL_COLLECTIONS_URL` environment variable is set.
 
@@ -56,7 +51,7 @@ Ensure the `SDK_AXIELL_COLLECTIONS_CACHED` environment variable is set. See [Cac
 ```bash
 export SDK_AXIELL_COLLECTIONS_URL=http://...
 export SDK_AXIELL_COLLECTIONS_CACHED=1
-poetry run python main.py
+uv run python main.py
 ```
 
 Process Flow:
@@ -91,7 +86,7 @@ Unit tests for the specific mappings functions are located in the folders [work]
 Update and run [populate_test_records.py](./tests/populate_test_records.py) with required records before running tests.
 
 ```bash
-poetry run pytest
+uv run pytest
 ```
 
 *Note: Sensitive data (like names) is redacted from stored files for privacy.*
@@ -100,22 +95,29 @@ poetry run pytest
 
 Code quality is enforced via [ruff](https://docs.astral.sh/ruff/).
 
-- Lint with 
+- Lint with
   ```bash
-  poetry run ruff check --fix
+  uv run ruff check --fix
   ```
 - Format with
   ```bash
-  poetry run ruff format
+  uv run ruff format
   ```
+- Run all checks of the CI, including whitespace and the lock file, with
+  ```bash
+  uvx pre-commit run --all-files
+  ```
+  (`uvx pre-commit install` runs them before every commit.)
 ## Updating to a new AVEFI version
 
-To upgrade the schema, update the git commit hash in [pyproject.toml](./pyproject.toml) and run:
+To upgrade the schema to its newest version on `main`, run:
 
 ```bash
-poetry update avefi-schema
-poetry install
+uv lock --upgrade-package avefi-schema
+uv sync
 ```
+
+Then run the tests; the regression tests show what changed in the output.
 
 ## Logging
 
@@ -123,3 +125,10 @@ Structured logging is configured in [`logging_config.toml`](./logging_config.tom
 - Mapping errors and data inconsistencies.
 - API connectivity issues.
 - Processing statistics (counts, purges).
+
+## Development
+
+CI is defined in [`.github/workflows/main.yml`](./.github/workflows/main.yml):
+all pre-commit hooks and the tests (Python 3.11 and 3.15) run for every
+pull request and for pushes to `main`. Dependabot keeps the dependencies,
+the hooks and the GitHub Actions up to date.

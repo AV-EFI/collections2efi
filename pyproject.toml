@@ -1,7 +1,7 @@
 [project]
 name = "collections2efi"
 version = "0.1.0"
-description = ""
+description = "Transform Axiell Collections records into AVefi records"
 authors = [{ name = "Felix Lein", email = "fjlein@gmail.com" }]
 readme = "README.md"
 requires-python = ">=3.11,<4.0.0"
@@ -14,14 +14,20 @@ dependencies = [
     "requests-cache>=1.2.1",
 ]
 
-[tool.poetry.group.dev.dependencies]
-pytest = "^9.0.3"
-ruff = "^0.15.11"
-pytest-regressions = "^2.10.0"
+[dependency-groups]
+dev = [
+    "pytest>=9.0.3",
+    "pytest-regressions>=2.10.0",
+    "ruff>=0.15.11",
+]
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.11.7,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+# Two top-level packages live in src/.
+module-name = ["collections2efi", "axiell_collections"]
 
 [tool.ruff]
 extend-exclude = ["src/axiell_collections/wrapper.py"]
