@@ -1,0 +1,72 @@
+# Pipeline layout (see README "Development"):
+#   quality-checks   all pre-commit hooks: every pull request and pushes
+#                    to main
+#   tests            pytest on the oldest supported Python and the one
+#                    used for development: the same events
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+# Superseded pull request runs are pointless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHON_VERSION: "3.15"
+
+jobs:
+  quality-checks:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --group dev --locked
+
+      # Runs every hook of .pre-commit-config.yaml: whitespace, YAML and
+      # TOML syntax, large files, uv.lock freshness and ruff.
+      - name: Run pre-commit hooks
+        uses: pre-commit/action@v3.0.1
+
+  tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.15"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --group dev --locked
+
+      # The tests use the records stored in tests/; they need no access
+      # to Axiell Collections.
+      - name: Run tests
+        run: uv run pytest
